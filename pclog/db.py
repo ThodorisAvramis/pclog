@@ -1,17 +1,26 @@
 import sqlite3
 import csv
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
 DB_PATH = Path.home() / ".pclog" / "jobs.db"
 
 
-def get_connection() -> sqlite3.Connection:
-    """Open a connection to the database, creating it if it doesn't exist."""
+@contextmanager
+def get_connection():
+    """
+    Open a connection to the database, creating it if it doesn't exist.
+    Commits on success, rolls back on error, and always closes.
+    """
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row  # lets us access columns by name
-    return conn
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def init_db():
@@ -30,7 +39,7 @@ def init_db():
         """)
 
 
-def add_job(device: str, issue: str, notes: str = None) -> int:
+def add_job(device: str, issue: str, notes: str | None = None) -> int:
     """Insert a new repair job. Returns the new job's ID."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     with get_connection() as conn:
@@ -59,22 +68,28 @@ def list_jobs(show_all: bool = False) -> list[sqlite3.Row]:
         return conn.execute(query).fetchall()
 
 
-def resolve_job(job_id: int, notes: str = None) -> bool:
+def resolve_job(job_id: int, notes: str | None = None) -> bool:
     """
-    Mark a job as resolved. Optionally append/set resolution notes.
+    Mark a job as resolved. Resolution notes are added after any
+    intake notes, never in place of them.
     Returns True if a row was updated, False if the job wasn't found.
     """
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    resolution = f"Resolution: {notes}" if notes else None
     with get_connection() as conn:
         cursor = conn.execute(
             """
             UPDATE jobs
             SET status = 'resolved',
-                resolved_at = ?,
-                notes = COALESCE(?, notes)
-            WHERE id = ? AND status = 'open'
+                resolved_at = ?2,
+                notes = CASE
+                    WHEN ?1 IS NULL THEN notes
+                    WHEN notes IS NULL OR notes = '' THEN ?1
+                    ELSE notes || char(10) || ?1
+                END
+            WHERE id = ?3 AND status = 'open'
             """,
-            (now, notes, job_id),
+            (resolution, now, job_id),
         )
         return cursor.rowcount > 0
 
@@ -88,7 +103,8 @@ def export_to_csv(filepath: str) -> int:
     if not jobs:
         return 0
 
-    with open(filepath, "w", newline="", encoding="utf-8") as f:
+    # The BOM (utf-8-sig) lets Excel recognise UTF-8, so non-English text displays correctly.
+    with open(Path(filepath).expanduser(), "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=jobs[0].keys())
         writer.writeheader()
         writer.writerows([dict(job) for job in jobs])
