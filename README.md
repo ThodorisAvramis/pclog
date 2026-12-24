@@ -48,7 +48,7 @@ Built with Python, SQLite, and [Rich](https://github.com/Textualize/rich).
 **1. Clone the repository:**
 
 ```bash
-git clone https://github.com/your-username/pclog.git
+git clone https://github.com/ThodorisAvramis/pclog.git
 cd pclog
 ```
 
@@ -60,17 +60,19 @@ source venv/bin/activate        # Linux / macOS
 venv\Scripts\activate           # Windows
 ```
 
-**3. Install dependencies:**
+**3. Install pclog and its dependencies:**
 
 ```bash
-pip install -r requirements.txt
+pip install .
 ```
 
 **4. Run it:**
 
 ```bash
-python pclog.py --help
+pclog --help
 ```
+
+To run it without installing, use `pip install -r pclog/requirements.txt` and then `python pclog/pclog.py --help`.
 
 ---
 
@@ -79,7 +81,7 @@ python pclog.py --help
 All commands follow this pattern:
 
 ```
-python pclog.py COMMAND [arguments] [options]
+pclog COMMAND [arguments] [options]
 ```
 
 ---
@@ -87,7 +89,7 @@ python pclog.py COMMAND [arguments] [options]
 ### Add a job
 
 ```bash
-python pclog.py add "DEVICE" "ISSUE"
+pclog add "DEVICE" "ISSUE"
 ```
 
 | Argument | Description |
@@ -99,11 +101,11 @@ python pclog.py add "DEVICE" "ISSUE"
 **Examples:**
 
 ```bash
-python pclog.py add "Dell Latitude 5490" "No POST, stuck at BIOS screen"
+pclog add "Dell Latitude 5490" "No POST, stuck at BIOS screen"
 
-python pclog.py add "Canon PIXMA MG3650" "Streaking on all prints" -n "Customer says it started after refill ink"
+pclog add "Canon PIXMA MG3650" "Streaking on all prints" -n "Customer says it started after refill ink"
 
-python pclog.py add "HP OfficeJet Pro 8130e" "Cannot connect to Wi-Fi" --notes "Tried WPS reset, no luck"
+pclog add "HP OfficeJet Pro 8130e" "Cannot connect to Wi-Fi" --notes "Tried WPS reset, no luck"
 ```
 
 **Output:**
@@ -116,7 +118,7 @@ python pclog.py add "HP OfficeJet Pro 8130e" "Cannot connect to Wi-Fi" --notes "
 ### List jobs
 
 ```bash
-python pclog.py list
+pclog list
 ```
 
 By default, only **open** jobs are shown. Use `--all` to include resolved ones.
@@ -128,8 +130,8 @@ By default, only **open** jobs are shown. Use `--all` to include resolved ones.
 **Examples:**
 
 ```bash
-python pclog.py list          # open jobs only
-python pclog.py list --all    # full history
+pclog list          # open jobs only
+pclog list --all    # full history
 ```
 
 **Output:**
@@ -147,7 +149,7 @@ python pclog.py list --all    # full history
 ### View a job
 
 ```bash
-python pclog.py view ID
+pclog view ID
 ```
 
 Shows all fields for a single job, including notes and resolution timestamp if applicable.
@@ -155,7 +157,7 @@ Shows all fields for a single job, including notes and resolution timestamp if a
 **Example:**
 
 ```bash
-python pclog.py view 2
+pclog view 2
 ```
 
 **Output:**
@@ -169,7 +171,7 @@ python pclog.py view 2
 │  Resolved: 2026-06-15 11:43                                      │
 │                                                                  │
 │  Notes:                                                          │
-│    Replaced ink cartridge, fixed                                 │
+│    Resolution: Replaced ink cartridge, fixed                     │
 │                                                                  │
 ╰──────────────────────────────────────────────────────────────────╯
 ```
@@ -179,7 +181,7 @@ python pclog.py view 2
 ### Resolve a job
 
 ```bash
-python pclog.py resolve ID
+pclog resolve ID
 ```
 
 Marks a job as resolved and records the timestamp. Optionally attach a note describing the fix.
@@ -187,14 +189,14 @@ Marks a job as resolved and records the timestamp. Optionally attach a note desc
 | Argument | Description |
 |---|---|
 | `ID` | Job ID to resolve |
-| `-n`, `--notes` | Optional resolution notes (overwrites existing notes) |
+| `-n`, `--notes` | Optional resolution notes (added after any intake notes) |
 
 **Examples:**
 
 ```bash
-python pclog.py resolve 2
+pclog resolve 2
 
-python pclog.py resolve 2 -n "Replaced ink cartridge, issue resolved"
+pclog resolve 2 -n "Replaced ink cartridge, issue resolved"
 ```
 
 **Output:**
@@ -209,7 +211,7 @@ Attempting to resolve an already-resolved job or a non-existent ID will return a
 ### Export to CSV
 
 ```bash
-python pclog.py export FILE
+pclog export FILE
 ```
 
 Exports the full job history (all statuses) to a CSV file. Useful for handing off reports or keeping external records.
@@ -217,8 +219,8 @@ Exports the full job history (all statuses) to a CSV file. Useful for handing of
 **Example:**
 
 ```bash
-python pclog.py export jobs.csv
-python pclog.py export ~/Desktop/june_jobs.csv
+pclog export jobs.csv
+pclog export ~/Desktop/june_jobs.csv
 ```
 
 **Output:**
@@ -226,7 +228,7 @@ python pclog.py export ~/Desktop/june_jobs.csv
 ✔  Exported 3 job(s) to jobs.csv
 ```
 
-The CSV includes all fields: `id`, `device`, `issue`, `status`, `notes`, `created_at`, `resolved_at`.
+The CSV includes all fields: `id`, `device`, `issue`, `status`, `notes`, `created_at`, `resolved_at`. It is saved as UTF-8 with a byte order mark so Excel displays non-English text correctly.
 
 ---
 
@@ -234,10 +236,15 @@ The CSV includes all fields: `id`, `device`, `issue`, `status`, `notes`, `create
 
 ```
 pclog/
-├── pclog.py          # CLI entry point — argument parsing and command dispatch
-├── db.py             # Database layer — all SQLite read/write operations
-├── display.py        # Display layer — Rich-formatted tables, panels, and feedback
-├── requirements.txt  # Python dependencies
+├── pclog/
+│   ├── pclog.py          # CLI entry point — argument parsing and command dispatch
+│   ├── db.py             # Database layer — all SQLite read/write operations
+│   ├── display.py        # Display layer — Rich-formatted tables, panels, and feedback
+│   └── requirements.txt  # Python dependencies
+├── tests/
+│   └── test_pclog.py
+├── pyproject.toml        # Package metadata and the `pclog` command
+├── LICENSE
 └── README.md
 ```
 
@@ -248,6 +255,12 @@ The project is intentionally split into three layers so each file has a single r
 - `pclog.py` wires them together and handles user input
 
 This makes it easy to extend: swapping out the UI (e.g. adding a web frontend) only touches `display.py`, and changing the storage backend only touches `db.py`.
+
+Run the tests with:
+
+```bash
+python -m unittest discover tests
+```
 
 ---
 
@@ -279,22 +292,22 @@ A typical day at the shop:
 
 ```bash
 # Morning — log incoming devices
-python pclog.py add "Lenovo ThinkPad E14" "Keyboard not responding after liquid spill"
-python pclog.py add "HP ProDesk 600 G6" "Won't boot, no display output"
-python pclog.py add "Brother MFC-L2710DW" "Paper jam error, tray empty" -n "Customer says it jams every 10 pages"
+pclog add "Lenovo ThinkPad E14" "Keyboard not responding after liquid spill"
+pclog add "HP ProDesk 600 G6" "Won't boot, no display output"
+pclog add "Brother MFC-L2710DW" "Paper jam error, tray empty" -n "Customer says it jams every 10 pages"
 
 # Check what's open
-python pclog.py list
+pclog list
 
 # Look at the details of job 2 before starting work
-python pclog.py view 2
+pclog view 2
 
 # End of day — mark completed jobs as resolved
-python pclog.py resolve 1 -n "Cleaned contacts, replaced keycap membrane"
-python pclog.py resolve 3 -n "Cleared jam, realigned paper guides"
+pclog resolve 1 -n "Cleaned contacts, replaced keycap membrane"
+pclog resolve 3 -n "Cleared jam, realigned paper guides"
 
 # Export the week's log
-python pclog.py export week_june_15.csv
+pclog export week_june_15.csv
 ```
 
 ---

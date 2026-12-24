@@ -1,4 +1,5 @@
 import argparse
+import sqlite3
 import sys
 
 if __package__ in (None, ""):
@@ -48,6 +49,14 @@ def cmd_export(args):
         display.print_success(f"Exported {count} job(s) to {args.file}")
 
 
+def non_blank(value: str) -> str:
+    """argparse type: strip whitespace and reject empty text."""
+    value = value.strip()
+    if not value:
+        raise argparse.ArgumentTypeError("must not be blank")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pclog",
@@ -58,8 +67,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     # --- add ---
     p_add = sub.add_parser("add", help="Add a new repair job")
-    p_add.add_argument("device", help='Device name, e.g. "Dell Latitude 5490"')
-    p_add.add_argument("issue",  help='Issue description, e.g. "No POST"')
+    p_add.add_argument("device", type=non_blank, help='Device name, e.g. "Dell Latitude 5490"')
+    p_add.add_argument("issue",  type=non_blank, help='Issue description, e.g. "No POST"')
     p_add.add_argument("-n", "--notes", default=None, help="Optional notes")
     p_add.set_defaults(func=cmd_add)
 
@@ -80,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     # --- resolve ---
     p_resolve = sub.add_parser("resolve", help="Mark a job as resolved")
     p_resolve.add_argument("id", type=int, help="Job ID")
-    p_resolve.add_argument("-n", "--notes", default=None, help="Resolution notes")
+    p_resolve.add_argument("-n", "--notes", default=None, help="Resolution notes (added after any intake notes)")
     p_resolve.set_defaults(func=cmd_resolve)
 
     # --- export ---
@@ -91,10 +100,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main():
-    parser = build_parser()
-    args = parser.parse_args()
-    args.func(args)
+def main(argv=None):
+    # Consoles and pipes using a legacy code page can't encode symbols like ✔.
+    # Print a placeholder for those instead of crashing.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+    args = build_parser().parse_args(argv)
+    try:
+        args.func(args)
+    except (OSError, sqlite3.Error) as exc:
+        display.print_error(str(exc))
+        sys.exit(1)
 
 
 if __name__ == "__main__":

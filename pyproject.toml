@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pclog"
+version = "0.1.0"
+description = "A command-line repair job tracker for PC technicians."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["rich>=13.0.0"]
+
+[project.scripts]
+pclog = "pclog.pclog:main"
+
+[tool.setuptools]
+packages = ["pclog"]
