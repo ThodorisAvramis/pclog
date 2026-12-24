@@ -45,6 +45,22 @@ Built with Python, SQLite, and [Rich](https://github.com/Textualize/rich).
 
 ## Installation
 
+Install the latest version straight from GitHub (requires [Git](https://git-scm.com)):
+
+```bash
+pip install git+https://github.com/ThodorisAvramis/pclog.git
+```
+
+To update later:
+
+```bash
+pip install --force-reinstall --no-deps git+https://github.com/ThodorisAvramis/pclog.git
+```
+
+> **Warning:** Do not run `pip install pclog`. That installs an unrelated package with the same name from PyPI. If you already did, run `pip uninstall pclog` first.
+
+### Install from a local copy
+
 **1. Clone the repository:**
 
 ```bash
