@@ -3,10 +3,11 @@ import sqlite3
 import sys
 
 if __package__ in (None, ""):
+    import chat
     import db
     import display
 else:
-    from . import db, display
+    from . import chat, db, display
 
 
 def cmd_add(args):
@@ -47,6 +48,11 @@ def cmd_export(args):
         display.print_info("No jobs to export.")
     else:
         display.print_success(f"Exported {count} job(s) to {args.file}")
+
+
+def cmd_chat(args):
+    db.init_db()
+    chat.run(args.model)
 
 
 def non_blank(value: str) -> str:
@@ -97,6 +103,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_export.add_argument("file", help="Output file path, e.g. jobs.csv")
     p_export.set_defaults(func=cmd_export)
 
+    # --- chat ---
+    p_chat = sub.add_parser("chat", help="Manage jobs by chatting with a local AI model")
+    p_chat.add_argument(
+        "-m", "--model",
+        default=chat.DEFAULT_MODEL,
+        help="Ollama model to use (default: %(default)s)",
+    )
+    p_chat.set_defaults(func=cmd_chat)
+
     return parser
 
 
@@ -110,7 +125,7 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
         args.func(args)
-    except (OSError, sqlite3.Error) as exc:
+    except (OSError, sqlite3.Error, chat.ChatError) as exc:
         display.print_error(str(exc))
         sys.exit(1)
 

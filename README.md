@@ -17,6 +17,7 @@ Built with Python, SQLite, and [Rich](https://github.com/Textualize/rich).
   - [View a job](#view-a-job)
   - [Resolve a job](#resolve-a-job)
   - [Export to CSV](#export-to-csv)
+  - [Chat mode](#chat-mode)
 - [Project Structure](#project-structure)
 - [Data Storage](#data-storage)
 - [Example Workflow](#example-workflow)
@@ -31,6 +32,7 @@ Built with Python, SQLite, and [Rich](https://github.com/Textualize/rich).
 - **View full details** of any job in a formatted panel
 - **Resolve jobs** and attach resolution notes
 - **Export** the full job history to CSV for reporting or archiving
+- **Chat mode** to manage jobs in plain language with a local AI model (optional)
 - **Persistent local storage** via SQLite — no server, no account, no sync required
 - **Clean terminal UI** powered by Rich, with colored status badges and bordered panels
 
@@ -40,6 +42,7 @@ Built with Python, SQLite, and [Rich](https://github.com/Textualize/rich).
 
 - Python 3.10 or higher
 - pip
+- [Ollama](https://ollama.com), only for [chat mode](#chat-mode)
 
 ---
 
@@ -248,16 +251,47 @@ The CSV includes all fields: `id`, `device`, `issue`, `status`, `notes`, `create
 
 ---
 
+### Chat mode
+
+```bash
+pclog chat
+```
+
+Manage jobs in plain language instead of typing commands. Chat mode uses [Ollama](https://ollama.com) to run an AI model on your own PC, so job details never leave it.
+
+**Setup (once):** install Ollama from [ollama.com/download](https://ollama.com/download), then download the default model (about 3.5 GB):
+
+```bash
+ollama pull qwen3.5:4b
+```
+
+**Things you can type:**
+
+```
+Got a Dell Latitude 5490 in, no POST. Customer left the charger.
+what's open?
+the canon is fixed, replaced the ink cartridge
+```
+
+- pclog shows what it is about to save and only saves it if you answer `y`. Check the details, because the model can reword or misread things.
+- Chat can add, list, view and resolve jobs. It uses the same database as the other commands.
+- Without a dedicated graphics card, the first reply can take a minute or so and later ones 10 to 30 seconds.
+- `-m, --model` picks another Ollama model that supports tools, e.g. `pclog chat -m qwen3.5:2b`.
+
+---
+
 ## Project Structure
 
 ```
 pclog/
 ├── pclog/
 │   ├── pclog.py          # CLI entry point — argument parsing and command dispatch
+│   ├── chat.py           # Chat mode — talks to Ollama and runs the actions it asks for
 │   ├── db.py             # Database layer — all SQLite read/write operations
 │   ├── display.py        # Display layer — Rich-formatted tables, panels, and feedback
 │   └── requirements.txt  # Python dependencies
 ├── tests/
+│   ├── test_chat.py
 │   └── test_pclog.py
 ├── pyproject.toml        # Package metadata and the `pclog` command
 ├── LICENSE

@@ -94,3 +94,29 @@ def print_error(message: str) -> None:
 
 def print_info(message: str) -> None:
     console.print(_message("ℹ", "bold cyan", message))
+
+
+def print_proposal(title: str, fields: dict) -> None:
+    """Show what is about to be saved. Empty fields are left out."""
+    content = Text()
+    for label, value in fields.items():
+        if value:
+            content.append(f"{label}: ", "bold cyan").append(f"{value}\n")
+    content.rstrip()
+    console.print(Panel(content, title=Text(title), border_style="yellow", padding=(0, 2)))
+
+
+def print_chat_welcome(model: str) -> None:
+    console.print(Text.assemble(("pclog chat", "bold cyan"), f"  ({model}, running on this PC)"))
+    console.print(Text('Try: "Dell Latitude 5490 came in, no POST" or "what\'s open?"', "dim"))
+    console.print(Text("Ctrl+C stops a reply. Type exit to leave.", "dim"))
+
+
+def thinking():
+    """A spinner to show while waiting for the model."""
+    return console.status(Text("Thinking…", "dim"), spinner="line")
+
+
+def print_chunk(text: str) -> None:
+    """Print part of a streamed reply exactly as received."""
+    console.out(text, end="", highlight=False)
